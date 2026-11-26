@@ -1,0 +1,14 @@
+#!/bin/bash
+cd /root/rec
+IMG=/mnt/d/systema/Desktop/recovery/boot-recovery.img
+rm -rf /tmp/final
+python3 mkbootimg/unpack_bootimg.py --boot_img "$IMG" --out /tmp/final --format=mkbootimg > /tmp/final.params
+echo "--- params ---"; cat /tmp/final.params
+echo "--- kernel/dtb match original ---"
+sha256sum /tmp/final/kernel /tmp/final/dtb unpacked/kernel unpacked/dtb
+echo "--- recovery entries ---"
+gunzip -c /tmp/final/ramdisk | cpio -it --quiet | grep '^recovery'
+echo "--- ums mkdir present ---"
+mkdir -p /tmp/finalrd && (cd /tmp/finalrd && gunzip -c /tmp/final/ramdisk | cpio -idm --quiet recovery/ums.sh recovery/init)
+grep -n 'mkdir -p /sys/kernel/config' /tmp/finalrd/recovery/ums.sh
+grep -n 'entering recovery' /tmp/finalrd/init
